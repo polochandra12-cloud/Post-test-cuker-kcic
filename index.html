@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>CUKER EMU TA.2026 — Post Test Competency &amp; Psychotest | KAI Services &amp; KCIC</title>
+    <meta name="description" content="Sistem pengujian kompetensi karyawan KAI Services &amp; KCIC (K3, Pengetahuan Perusahaan, Basic Cleaning, dan Psychotest) dengan analitik real-time dan integrasi Google Sheets." />
+    <meta property="og:title" content="CUKER EMU TA.2026 — Post Test Competency &amp; Psychotest" />
+    <meta property="og:description" content="Sistem pengujian kompetensi karyawan KAI Services &amp; KCIC dengan dashboard admin real-time." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0B1F44" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('kcic_theme_mode');
+          var mode = saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'light';
+          var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          document.documentElement.dataset.themeMode = mode;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="neo-canvas text-[#18181B] dark:text-[#F4F4F5] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

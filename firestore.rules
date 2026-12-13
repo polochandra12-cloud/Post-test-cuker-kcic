@@ -1,0 +1,223 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'polochandra12@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 160
+        && data.role == 'admin'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamConfig(data) {
+      return data.keys().hasAll([
+          'isExamActive', 'kompetensiCount', 'psychotestCount',
+          'totalCount', 'passingThreshold', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'isExamActive', 'kompetensiCount', 'psychotestCount',
+          'totalCount', 'passingThreshold', 'updatedByUid', 'updatedAt'
+        ])
+        && data.isExamActive is bool
+        && data.kompetensiCount is int && data.kompetensiCount >= 0 && data.kompetensiCount <= 500
+        && data.psychotestCount is int && data.psychotestCount >= 0 && data.psychotestCount <= 500
+        && data.totalCount is int && data.totalCount >= 0 && data.totalCount <= 1000
+        && data.passingThreshold is number && data.passingThreshold >= 0 && data.passingThreshold <= 100
+        && data.updatedByUid is string && data.updatedByUid.size() > 0 && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'submissionId', 'nama', 'nipkwt', 'divisi',
+          'benarKompetensi', 'totalKompetensi', 'nilaiKompetensi',
+          'benarPsychotest', 'totalPsychotest', 'nilaiPsychotest',
+          'nilaiAkhir', 'statusKelulusan', 'durationSeconds',
+          'submittedAt', 'gasSynced', 'syncedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'submissionId', 'nama', 'nipkwt', 'divisi',
+          'benarKompetensi', 'totalKompetensi', 'nilaiKompetensi',
+          'benarPsychotest', 'totalPsychotest', 'nilaiPsychotest',
+          'nilaiAkhir', 'statusKelulusan', 'durationSeconds',
+          'submittedAt', 'gasSynced', 'syncedByUid', 'updatedAt'
+        ])
+        && data.submissionId is int && data.submissionId > 0
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
+        && data.nipkwt is string && data.nipkwt.size() >= 3 && data.nipkwt.size() <= 40
+        && data.divisi in ['Regular', 'Salonisasi', 'Boggie']
+        && data.benarKompetensi is int && data.benarKompetensi >= 0 && data.benarKompetensi <= 500
+        && data.totalKompetensi is int && data.totalKompetensi >= 1 && data.totalKompetensi <= 500
+        && data.nilaiKompetensi is number && data.nilaiKompetensi >= 0 && data.nilaiKompetensi <= 100
+        && data.benarPsychotest is int && data.benarPsychotest >= 0 && data.benarPsychotest <= 500
+        && data.totalPsychotest is int && data.totalPsychotest >= 1 && data.totalPsychotest <= 500
+        && data.nilaiPsychotest is number && data.nilaiPsychotest >= 0 && data.nilaiPsychotest <= 100
+        && data.nilaiAkhir is number && data.nilaiAkhir >= 0 && data.nilaiAkhir <= 100
+        && data.statusKelulusan in ['LULUS', 'TIDAK LULUS']
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.submittedAt is string && data.submittedAt.size() >= 10 && data.submittedAt.size() <= 64
+        && data.gasSynced is bool
+        && data.syncedByUid is string && data.syncedByUid.size() > 0 && data.syncedByUid.size() <= 128 && data.syncedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminQuestion(data) {
+      return data.keys().hasAll([
+          'questionId', 'orderIndex', 'section', 'category', 'subcategory',
+          'question', 'optionA', 'optionB', 'optionC', 'optionD',
+          'correctAnswer', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'questionId', 'orderIndex', 'section', 'category', 'subcategory',
+          'question', 'optionA', 'optionB', 'optionC', 'optionD',
+          'correctAnswer', 'updatedByUid', 'updatedAt'
+        ])
+        && data.questionId is int && data.questionId > 0
+        && data.orderIndex is int && data.orderIndex > 0 && data.orderIndex <= 1000
+        && data.section in ['Kompetensi', 'Psychotest']
+        && data.category in ['K3', 'Pengetahuan KAI Services & KCIC', 'Basic Cleaning', 'Psychotest']
+        && data.subcategory is string && data.subcategory.size() >= 1 && data.subcategory.size() <= 120
+        && data.question is string && data.question.size() >= 3 && data.question.size() <= 2000
+        && data.optionA is string && data.optionA.size() >= 1 && data.optionA.size() <= 500
+        && data.optionB is string && data.optionB.size() >= 1 && data.optionB.size() <= 500
+        && data.optionC is string && data.optionC.size() >= 1 && data.optionC.size() <= 500
+        && data.optionD is string && data.optionD.size() >= 1 && data.optionD.size() <= 500
+        && data.correctAnswer in ['A', 'B', 'C', 'D']
+        && data.updatedByUid is string && data.updatedByUid.size() > 0 && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // Startup connectivity probe document (strictly single read-only doc)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // Verified Administrators Collection
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isAdmin() && resource.data.role == 'admin';
+      allow create: if isBootstrappedAdmin()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isBootstrappedAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Public Exam Configuration (no answer keys stored here)
+    match /examConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'public';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && configId == 'public'
+        && isValidExamConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'public'
+        && isValidExamConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isExamActive', 'kompetensiCount', 'psychotestCount',
+          'totalCount', 'passingThreshold', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Graded Participant Submissions (Admin-only for PII & analytics protection)
+    match /submissions/{submissionId} {
+      allow get: if isAdmin() && isValidId(submissionId);
+      allow list: if isAdmin() && resource.data.divisi in ['Regular', 'Salonisasi', 'Boggie'];
+      allow create: if isAdmin()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().submissionId == existing().submissionId
+        && incoming().submittedAt == existing().submittedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nama', 'nipkwt', 'divisi',
+          'benarKompetensi', 'totalKompetensi', 'nilaiKompetensi',
+          'benarPsychotest', 'totalPsychotest', 'nilaiPsychotest',
+          'nilaiAkhir', 'statusKelulusan', 'durationSeconds',
+          'gasSynced', 'syncedByUid', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // Confidential Question Bank with Answer Keys (Admin-only)
+    match /adminQuestions/{questionId} {
+      allow get: if isAdmin() && isValidId(questionId);
+      allow list: if isAdmin() && resource.data.section in ['Kompetensi', 'Psychotest'];
+      allow create: if isAdmin()
+        && isValidId(questionId)
+        && isValidAdminQuestion(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(questionId)
+        && isValidAdminQuestion(incoming())
+        && incoming().questionId == existing().questionId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderIndex', 'section', 'category', 'subcategory',
+          'question', 'optionA', 'optionB', 'optionC', 'optionD',
+          'correctAnswer', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(questionId);
+    }
+  }
+}

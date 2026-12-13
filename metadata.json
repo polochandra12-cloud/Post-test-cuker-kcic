@@ -1,0 +1,6 @@
+{
+  "name": "Post Test Employee Competency & Psychotest System",
+  "description": "Sistem ujian kompetensi karyawan (K3, Pengetahuan KAI Services & KCIC, Basic Cleaning) dan Psychotest dengan dashboard admin real-time serta integrasi Google Spreadsheet / Apps Script.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

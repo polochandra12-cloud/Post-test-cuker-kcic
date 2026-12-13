@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Google-authenticated administrator profile controlling exam config, question bank, and evaluation records.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the administrator",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed RBAC role identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ExamConfig": {
+      "title": "ExamConfig",
+      "description": "Publicly readable exam availability and scoring metadata (strictly no answer keys).",
+      "type": "object",
+      "properties": {
+        "isExamActive": {
+          "type": "boolean",
+          "description": "Whether participants may currently start and submit exams"
+        },
+        "kompetensiCount": {
+          "type": "integer",
+          "description": "Number of competency questions"
+        },
+        "psychotestCount": {
+          "type": "integer",
+          "description": "Number of psychotest questions"
+        },
+        "totalCount": {
+          "type": "integer",
+          "description": "Total active questions"
+        },
+        "passingThreshold": {
+          "type": "number",
+          "description": "Minimum passing score threshold (>85%)"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Admin UID that last modified the config",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update"
+        }
+      },
+      "required": [
+        "isExamActive",
+        "kompetensiCount",
+        "psychotestCount",
+        "totalCount",
+        "passingThreshold",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "SubmissionRecord": {
+      "title": "SubmissionRecord",
+      "description": "Graded participant post-test score, division, and completion duration record synced for admin cloud analytics.",
+      "type": "object",
+      "properties": {
+        "submissionId": {
+          "type": "integer",
+          "description": "Canonical server submission ID"
+        },
+        "nama": {
+          "type": "string",
+          "description": "Full name of the participant",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "nipkwt": {
+          "type": "string",
+          "description": "Employee NIPKWT identifier",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "divisi": {
+          "type": "string",
+          "enum": ["Regular", "Salonisasi", "Boggie"],
+          "description": "Employee division"
+        },
+        "benarKompetensi": {
+          "type": "integer",
+          "description": "Correct competency answers count"
+        },
+        "totalKompetensi": {
+          "type": "integer",
+          "description": "Total competency questions"
+        },
+        "nilaiKompetensi": {
+          "type": "number",
+          "description": "Competency percentage score"
+        },
+        "benarPsychotest": {
+          "type": "integer",
+          "description": "Correct psychotest answers count"
+        },
+        "totalPsychotest": {
+          "type": "integer",
+          "description": "Total psychotest questions"
+        },
+        "nilaiPsychotest": {
+          "type": "number",
+          "description": "Psychotest percentage score"
+        },
+        "nilaiAkhir": {
+          "type": "number",
+          "description": "Weighted final score (2/3 competency + 1/3 psychotest)"
+        },
+        "statusKelulusan": {
+          "type": "string",
+          "enum": ["LULUS", "TIDAK LULUS"],
+          "description": "Pass status (>85% is LULUS)"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Total time taken by participant to complete the exam in seconds"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of submission"
+        },
+        "gasSynced": {
+          "type": "boolean",
+          "description": "Whether the record has synced to Google Spreadsheet"
+        },
+        "syncedByUid": {
+          "type": "string",
+          "description": "Admin UID synchronizing the record",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of Firestore sync"
+        }
+      },
+      "required": [
+        "submissionId",
+        "nama",
+        "nipkwt",
+        "divisi",
+        "benarKompetensi",
+        "totalKompetensi",
+        "nilaiKompetensi",
+        "benarPsychotest",
+        "totalPsychotest",
+        "nilaiPsychotest",
+        "nilaiAkhir",
+        "statusKelulusan",
+        "durationSeconds",
+        "submittedAt",
+        "gasSynced",
+        "syncedByUid",
+        "updatedAt"
+      ]
+    },
+    "AdminQuestionRecord": {
+      "title": "AdminQuestionRecord",
+      "description": "Confidential question bank item including correct answer key, strictly restricted to authenticated Admins.",
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "integer",
+          "description": "Canonical question ID"
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Question display order index"
+        },
+        "section": {
+          "type": "string",
+          "enum": ["Kompetensi", "Psychotest"],
+          "description": "Exam section"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["K3", "Pengetahuan KAI Services & KCIC", "Basic Cleaning", "Psychotest"],
+          "description": "Question category"
+        },
+        "subcategory": {
+          "type": "string",
+          "description": "Question subcategory",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "question": {
+          "type": "string",
+          "description": "Question prompt text",
+          "minLength": 3,
+          "maxLength": 2000
+        },
+        "optionA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "optionB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "optionC": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "optionD": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "correctAnswer": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "description": "Confidential answer key"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "questionId",
+        "orderIndex",
+        "section",
+        "category",
+        "subcategory",
+        "question",
+        "optionA",
+        "optionB",
+        "optionC",
+        "optionD",
+        "correctAnswer",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified administrator accounts allowed to access protected admin collections."
+    },
+    "/examConfig/{configId}": {
+      "schema": { "$ref": "#/entities/ExamConfig" },
+      "description": "Publicly readable exam active status document (configId='public')."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/SubmissionRecord" },
+      "description": "Graded participant post-test records with duration analytics, readable and writable only by admins."
+    },
+    "/adminQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/AdminQuestionRecord" },
+      "description": "Confidential bank of 60 questions and answer keys, strictly restricted to admins."
+    }
+  }
+}
